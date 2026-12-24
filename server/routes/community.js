@@ -426,4 +426,26 @@ router.post('/posts/:id/vote', authenticate, async (req, res) => {
     }
 });
 
+// Delete a community (creator or admin/superadmin)
+router.delete('/communities/:id', authenticate, async (req, res) => {
+    try {
+        const community = await Community.findById(req.params.id);
+        if (!community) {
+            return res.status(404).json({ message: 'Community not found' });
+        }
+
+        const isCreator = community.creatorId?.toString() === req.user._id.toString();
+        const isAdmin = ['admin', 'superadmin'].includes(req.user.role);
+        if (!isCreator && !isAdmin) {
+            return res.status(403).json({ message: 'Not authorized to delete this community' });
+        }
+
+        await Post.deleteMany({ communityId: community._id });
+        await Community.findByIdAndDelete(req.params.id);
+        res.json({ message: 'Community deleted successfully' });
+    } catch (error) {
+        res.status(500).json({ message: 'Error deleting community', error: error.message });
+    }
+});
+
 module.exports = router;

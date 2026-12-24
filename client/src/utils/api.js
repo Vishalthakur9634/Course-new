@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { getBackendUrl } from './urlUtils';
 
 const api = axios.create({
-    baseURL: '/api',
+    baseURL: `${getBackendUrl()}/api`,
 });
 
 api.interceptors.request.use((config) => {

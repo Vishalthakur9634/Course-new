@@ -57,32 +57,6 @@ router.delete('/sectors/:id', auth, async (req, res) => {
     }
 });
 
-
-
-router.put('/sectors/:id', auth, async (req, res) => {
-    if (req.user.role !== 'superadmin' && req.user.role !== 'admin' && req.user.role !== 'instructor') {
-        return res.status(403).json({ message: 'Access denied' });
-    }
-    try {
-        const sector = await Sector.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        res.json(sector);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-});
-
-router.delete('/sectors/:id', auth, async (req, res) => {
-    if (req.user.role !== 'superadmin' && req.user.role !== 'admin' && req.user.role !== 'instructor') {
-        return res.status(403).json({ message: 'Access denied' });
-    }
-    try {
-        await Sector.findByIdAndDelete(req.params.id);
-        res.json({ message: 'Sector deleted' });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
 // ==========================================
 // SKILL TREES
 // ==========================================
@@ -108,32 +82,6 @@ router.post('/skilltrees', auth, async (req, res) => {
     }
     // ... POST route
 });
-
-router.put('/skilltrees/:id', auth, async (req, res) => {
-    if (req.user.role !== 'superadmin' && req.user.role !== 'admin' && req.user.role !== 'instructor') {
-        return res.status(403).json({ message: 'Access denied' });
-    }
-    try {
-        const tree = await SkillTree.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        res.json(tree);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-});
-
-router.delete('/skilltrees/:id', auth, async (req, res) => {
-    if (req.user.role !== 'superadmin' && req.user.role !== 'admin' && req.user.role !== 'instructor') {
-        return res.status(403).json({ message: 'Access denied' });
-    }
-    try {
-        await SkillTree.findByIdAndDelete(req.params.id);
-        res.json({ message: 'Skill Tree deleted' });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
-
 
 router.put('/skilltrees/:id', auth, async (req, res) => {
     if (req.user.role !== 'superadmin' && req.user.role !== 'admin' && req.user.role !== 'instructor') {
@@ -213,32 +161,6 @@ router.delete('/vault/:id', auth, async (req, res) => {
     }
 });
 
-
-
-router.put('/vault/:id', auth, async (req, res) => {
-    if (req.user.role !== 'superadmin' && req.user.role !== 'admin' && req.user.role !== 'instructor') {
-        return res.status(403).json({ message: 'Access denied' });
-    }
-    try {
-        const item = await VaultItem.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        res.json(item);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-});
-
-router.delete('/vault/:id', auth, async (req, res) => {
-    if (req.user.role !== 'superadmin' && req.user.role !== 'admin' && req.user.role !== 'instructor') {
-        return res.status(403).json({ message: 'Access denied' });
-    }
-    try {
-        await VaultItem.findByIdAndDelete(req.params.id);
-        res.json({ message: 'Vault Item deleted' });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
 // ==========================================
 // NEURAL TUTOR (AI)
 // ==========================================
@@ -257,7 +179,9 @@ router.get('/tutor/history', auth, async (req, res) => {
 
 router.post('/tutor/chat', auth, async (req, res) => {
     try {
-        const { message } = req.body;
+        const message = req.body.message || req.body.text;
+        if (!message) return res.status(400).json({ message: 'Input required' });
+
         let chat = await AIChat.findOne({ userId: req.user._id });
         if (!chat) {
             chat = new AIChat({ userId: req.user._id, messages: [] });
@@ -284,10 +208,11 @@ router.post('/tutor/chat', auth, async (req, res) => {
         }
 
         // Add AI message
-        chat.messages.push({ role: 'ai', text: aiText });
+        const aiMessage = { role: 'ai', text: aiText, timestamp: new Date() };
+        chat.messages.push(aiMessage);
         await chat.save();
 
-        res.json({ role: 'ai', text: aiText, timestamp: new Date() });
+        res.json({ aiMessage });
 
     } catch (err) {
         res.status(500).json({ message: err.message });

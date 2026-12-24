@@ -7,33 +7,33 @@ import {
     Cpu, Sparkles, Star, ChevronDown, GraduationCap, Briefcase, BarChart
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import Badge from '../components/ui/Badge';
 
 const LandingPage = () => {
     const { scrollY } = useScroll();
-    const opacity = useTransform(scrollY, [0, 200], [1, 0]);
-    const scale = useTransform(scrollY, [0, 200], [1, 0.95]);
+    const opacity = useTransform(scrollY, [0, 400], [1, 0]);
+    const yTransform = useTransform(scrollY, [0, 400], [0, -50]);
 
     const features = [
         {
             icon: GraduationCap,
             title: "Expert Instruction",
             desc: "Learn from top industry professionals with proven track records in tech and design.",
-            color: "text-brand-primary",
-            bg: "bg-brand-primary/10"
+            variant: "primary"
         },
         {
             icon: Briefcase,
             title: "Career Ready",
             desc: "Focus on real-world skills and projects that prepare you for the current job market.",
-            color: "text-blue-400",
-            bg: "bg-blue-400/10"
+            variant: "secondary"
         },
         {
             icon: BarChart,
             title: "Track Progress",
             desc: "Advanced analytics to monitor your learning journey and skill acquisition.",
-            color: "text-purple-400",
-            bg: "bg-purple-400/10"
+            variant: "ghost"
         }
     ];
 
@@ -45,46 +45,49 @@ const LandingPage = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-[#0a0a0a] text-white overflow-x-hidden selection:bg-brand-primary selection:text-dark-bg font-inter">
+        <div className="min-h-screen bg-orbit-bg text-white overflow-x-hidden selection:bg-brand-primary selection:text-dark-bg font-inter">
             <Navbar />
 
             {/* Hero Section */}
-            <section className="relative min-h-[90vh] flex items-center justify-center pt-20 px-6 overflow-hidden">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-primary/5 rounded-full blur-[120px] pointer-events-none" />
+            <section className="relative min-h-screen flex items-center justify-center pt-24 px-4 md:px-10 overflow-hidden">
+                {/* Animated Background Elements */}
+                <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-brand-primary/10 rounded-full blur-[120px] animate-pulse-slow pointer-events-none" />
+                <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[100px] animate-float pointer-events-none" />
+                <div className="fixed inset-0 cyber-grid opacity-[0.05] pointer-events-none z-0" />
 
                 <motion.div
-                    style={{ opacity, scale }}
-                    className="max-w-5xl mx-auto w-full relative z-10"
+                    style={{ opacity, y: yTransform }}
+                    className="max-w-6xl mx-auto w-full relative z-10"
                 >
-                    <div className="text-center space-y-10">
+                    <div className="text-center space-y-8 md:space-y-12">
                         <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6 }}
-                            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold uppercase tracking-widest text-brand-primary"
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.5 }}
                         >
-                            <Award size={14} />
-                            Industry Leading Educational Platform
+                            <Badge variant="primary" size="lg" className="border-brand-primary/30">
+                                <Award size={14} className="mr-2" />
+                                Industry Leading Educational Platform
+                            </Badge>
                         </motion.div>
 
                         <motion.h1
                             initial={{ opacity: 0, y: 30 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.8, delay: 0.1 }}
-                            className="text-5xl md:text-8xl font-bold uppercase tracking-tight leading-[1.1]"
+                            className="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-black uppercase tracking-tighter leading-[0.9]"
                         >
                             Master the <br />
-                            <span className="text-brand-primary">Skills for Tomorrow</span>
+                            <span className="text-gradient">Future Skills</span>
                         </motion.h1>
 
                         <motion.p
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ duration: 0.8, delay: 0.3 }}
-                            className="text-dark-muted max-w-2xl mx-auto text-lg md:text-xl font-medium"
+                            className="text-white/60 max-w-2xl mx-auto text-base md:text-xl font-medium leading-relaxed"
                         >
-                            Comprehensive curriculum designed by experts to help you achieve
-                            professional excellence in software engineering and design.
+                            Elevate your professional journey with a curriculum built for the next generation of engineers and designers.
                         </motion.p>
 
                         <motion.div
@@ -93,18 +96,11 @@ const LandingPage = () => {
                             transition={{ duration: 0.6, delay: 0.5 }}
                             className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4"
                         >
-                            <Link
-                                to="/register"
-                                className="w-full sm:w-auto px-10 py-4 bg-brand-primary text-dark-bg font-bold rounded-lg hover:brightness-110 active:scale-95 transition-all shadow-xl shadow-brand-primary/20 flex items-center justify-center gap-2 uppercase text-xs tracking-widest"
-                            >
-                                Start Learning Now <ArrowRight size={18} />
+                            <Link to="/register">
+                                <Button size="xl" icon={ArrowRight}>Get Started Now</Button>
                             </Link>
-
-                            <Link
-                                to="/browse"
-                                className="w-full sm:w-auto px-10 py-4 bg-white/5 hover:bg-white/10 text-white font-bold rounded-lg transition-all border border-white/10 text-xs tracking-widest uppercase flex items-center justify-center gap-2"
-                            >
-                                Browse Catalog <BookOpen size={18} />
+                            <Link to="/browse">
+                                <Button variant="secondary" size="xl" icon={BookOpen}>Explore Courses</Button>
                             </Link>
                         </motion.div>
                     </div>
@@ -113,123 +109,152 @@ const LandingPage = () => {
                 <motion.div
                     animate={{ y: [0, 10, 0] }}
                     transition={{ duration: 2, repeat: Infinity }}
-                    className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-dark-muted/40"
+                    className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-white/20"
                 >
-                    <span className="text-[9px] font-bold uppercase tracking-[0.4em]">Scroll</span>
-                    <ChevronDown size={16} />
+                    <span className="text-[10px] font-bold uppercase tracking-[0.5em]">Scroll</span>
+                    <ChevronDown size={20} />
                 </motion.div>
             </section>
 
             {/* Features Section */}
-            <section className="py-32 px-6 bg-[#0d0d0d] border-y border-white/5">
+            <section className="py-24 md:py-40 px-6 bg-white/[0.01] border-y border-white/5 relative">
                 <div className="max-w-7xl mx-auto">
-                    <div className="text-center mb-24 space-y-4">
-                        <h2 className="text-[10px] font-bold text-brand-primary uppercase tracking-widest">Our Methodology</h2>
-                        <h3 className="text-4xl md:text-5xl font-bold uppercase tracking-tight">Professional Learning Framework</h3>
+                    <div className="flex flex-col md:flex-row justify-between items-end mb-20 gap-8">
+                        <div className="space-y-4 max-w-2xl">
+                            <Badge variant="ghost">Our Methodology</Badge>
+                            <h2 className="text-3xl md:text-6xl font-black uppercase tracking-tighter">
+                                Professional <span className="text-brand-primary">Framework</span>
+                            </h2>
+                        </div>
+                        <p className="text-white/40 max-w-sm text-sm md:text-base font-medium">
+                            We don't just teach modules; we build professional mindsets through rigorous industry-aligned pathways.
+                        </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         {features.map((feature, idx) => (
-                            <motion.div
-                                key={idx}
-                                whileHover={{ y: -8 }}
-                                className="p-10 bg-[#141414] border border-white/5 rounded-2xl group transition-all"
-                            >
-                                <div className={`w-14 h-14 ${feature.bg} rounded-xl flex items-center justify-center mb-8 border border-white/5 transition-transform group-hover:scale-110`}>
-                                    <feature.icon className={feature.color} size={28} />
+                            <Card key={idx} hover glass className="group">
+                                <div className="p-2 w-14 h-14 bg-brand-primary/10 rounded-2xl flex items-center justify-center mb-8 border border-brand-primary/20 group-hover:scale-110 transition-transform">
+                                    <feature.icon className="text-brand-primary" size={28} />
                                 </div>
-                                <h4 className="text-xl font-bold uppercase mb-4 tracking-tight text-white group-hover:text-brand-primary transition-colors">
+                                <h4 className="text-2xl font-bold uppercase mb-4 tracking-tight">
                                     {feature.title}
                                 </h4>
-                                <p className="text-dark-muted leading-relaxed text-sm font-medium">
+                                <p className="text-white/50 leading-relaxed text-sm font-medium">
                                     {feature.desc}
                                 </p>
-                            </motion.div>
+                            </Card>
                         ))}
                     </div>
                 </div>
             </section>
 
             {/* Stats Section */}
-            <section className="py-24">
-                <div className="max-w-7xl mx-auto px-6">
+            <section className="py-24 px-6 relative overflow-hidden">
+                <div className="max-w-7xl mx-auto">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
                         {stats.map((stat, idx) => (
-                            <div key={idx} className="space-y-1">
-                                <motion.div
-                                    initial={{ opacity: 0 }}
-                                    whileInView={{ opacity: 1 }}
-                                    className="text-4xl md:text-6xl font-bold text-white tracking-tight"
-                                >
-                                    {stat.value}
-                                </motion.div>
-                                <div className="text-[10px] font-bold text-dark-muted uppercase tracking-widest">
+                            <motion.div
+                                key={idx}
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ delay: idx * 0.1 }}
+                                className="space-y-2"
+                            >
+                                <div className="text-4xl md:text-7xl font-black text-white tracking-tighter flex items-center justify-center gap-1">
+                                    {stat.value.replace('+', '')}
+                                    {stat.value.includes('+') && <span className="text-brand-primary text-2xl md:text-4xl">+</span>}
+                                </div>
+                                <div className="text-[10px] md:text-xs font-bold text-white/30 uppercase tracking-[0.3em]">
                                     {stat.label}
                                 </div>
-                            </div>
+                            </motion.div>
                         ))}
                     </div>
                 </div>
             </section>
 
             {/* CTA Section */}
-            <section className="py-32 px-6">
-                <div className="max-w-5xl mx-auto bg-[#141414] border border-white/5 rounded-2xl p-12 md:p-24 relative overflow-hidden text-center">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-brand-primary/5 rounded-full blur-[80px] -mr-32 -mt-32" />
+            <section className="py-24 md:py-40 px-6">
+                <Card glass className="max-w-6xl mx-auto p-12 md:p-32 text-center relative overflow-hidden border-brand-primary/20 shadow-2xl shadow-brand-primary/5">
+                    <div className="absolute -top-24 -right-24 w-96 h-96 bg-brand-primary/10 rounded-full blur-[100px]" />
+                    <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-blue-500/5 rounded-full blur-[100px]" />
 
-                    <div className="relative z-10 space-y-10">
-                        <h2 className="text-4xl md:text-7xl font-bold uppercase tracking-tight leading-none">
-                            Advance Your <br />
-                            <span className="text-brand-primary">Career Path</span>
+                    <div className="relative z-10 space-y-12">
+                        <h2 className="text-4xl md:text-8xl font-black uppercase tracking-tighter leading-none">
+                            Ready to <br />
+                            <span className="text-gradient">Ascend?</span>
                         </h2>
-                        <p className="text-lg text-dark-muted max-w-xl mx-auto font-medium leading-relaxed">
-                            Join thousands of ambitious professionals who are leveling up their
-                            technical expertise through our structured learning paths.
+                        <p className="text-white/50 max-w-xl mx-auto text-lg md:text-xl font-medium leading-relaxed">
+                            Join over 250,000 professionals who are defining the future of technology one course at a time.
                         </p>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-                            <Link
-                                to="/register"
-                                className="w-full sm:w-auto px-12 py-4 bg-brand-primary text-dark-bg rounded-lg font-bold uppercase tracking-widest text-[10px] hover:brightness-110 transition-all shadow-xl shadow-brand-primary/10"
-                            >
-                                Create Free Account
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-6">
+                            <Link to="/register">
+                                <Button size="xl" icon={Rocket}>Initialize Account</Button>
                             </Link>
-                            <Link
-                                to="/browse"
-                                className="w-full sm:w-auto px-12 py-4 bg-white/5 text-white rounded-lg font-bold uppercase tracking-widest text-[10px] hover:bg-white/10 transition-all border border-white/10"
-                            >
-                                View All Courses
+                            <Link to="/browse">
+                                <Button variant="outline" size="xl" icon={Globe}>Browse Galaxy</Button>
                             </Link>
                         </div>
                     </div>
-                </div>
+                </Card>
             </section>
 
             {/* Footer */}
-            <footer className="border-t border-white/5 py-20 px-6 bg-[#080808]">
+            <footer className="border-t border-white/5 py-20 px-6 bg-black/40 backdrop-blur-md">
                 <div className="max-w-7xl mx-auto">
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-12">
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-brand-primary rounded flex items-center justify-center">
-                                <GraduationCap size={18} className="text-dark-bg transition-transform group-hover:scale-110" />
-                            </div>
-                            <div className="text-left">
-                                <span className="text-xl font-bold uppercase tracking-tight text-white">
-                                    PLATFORM
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-12 md:gap-24 items-start">
+                        <div className="space-y-6 col-span-1 md:col-span-2">
+                            <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 bg-brand-primary rounded-xl flex items-center justify-center shadow-lg shadow-brand-primary/20">
+                                    <GraduationCap size={24} className="text-dark-bg" />
+                                </div>
+                                <span className="text-2xl font-black uppercase tracking-tighter">
+                                    NEURAL<span className="text-brand-primary">ACADEMY</span>
                                 </span>
-                                <p className="text-[9px] font-bold text-dark-muted uppercase tracking-[0.3em] mt-0.5 opacity-50">Professional Education</p>
+                            </div>
+                            <p className="text-white/40 text-sm max-w-sm leading-relaxed">
+                                The world's most advanced learning platform for high-performance software engineering and digital design.
+                            </p>
+                        </div>
+
+                        <div className="space-y-6">
+                            <h5 className="text-xs font-black uppercase tracking-widest text-white/20">Resources</h5>
+                            <div className="flex flex-col gap-4">
+                                {['Courses', 'Alumni', 'Skill Paths', 'Projects'].map(item => (
+                                    <Link key={item} to={`/${item.toLowerCase().replace(' ', '-')}`} className="text-sm font-bold text-white/50 hover:text-brand-primary transition-colors uppercase tracking-wider">
+                                        {item}
+                                    </Link>
+                                ))}
                             </div>
                         </div>
 
-                        <div className="flex gap-10">
-                            {['Courses', 'About', 'Pricing', 'Contact'].map(item => (
-                                <Link key={item} to={`/${item.toLowerCase()}`} className="text-[10px] font-bold text-dark-muted uppercase tracking-widest hover:text-brand-primary transition-colors">
-                                    {item}
-                                </Link>
-                            ))}
+                        <div className="space-y-6">
+                            <h5 className="text-xs font-black uppercase tracking-widest text-white/20">Company</h5>
+                            <div className="flex flex-col gap-4">
+                                {[
+                                    { label: 'About', path: '/help' },
+                                    { label: 'Pricing', path: '/subscriptions' },
+                                    { label: 'Contact', path: '/contact' },
+                                    { label: 'Legal', path: '/help' }
+                                ].map(item => (
+                                    <Link key={item.label} to={item.path} className="text-sm font-bold text-white/50 hover:text-brand-primary transition-colors uppercase tracking-wider">
+                                        {item.label}
+                                    </Link>
+                                ))}
+                            </div>
                         </div>
+                    </div>
 
-                        <div className="text-[9px] font-bold text-dark-muted uppercase tracking-widest opacity-40">
-                            © 2026 Professional Educational Platform.
+                    <div className="mt-24 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
+                        <div className="text-[10px] font-bold text-white/20 uppercase tracking-[0.4em]">
+                            © 2026 NEURAL ACADEMY. ALL SYSTEMS OPERATIONAL.
+                        </div>
+                        <div className="flex gap-8">
+                            <Star size={16} className="text-white/10 hover:text-brand-primary cursor-pointer transition-colors" />
+                            <Globe size={16} className="text-white/10 hover:text-brand-primary cursor-pointer transition-colors" />
+                            <Zap size={16} className="text-white/10 hover:text-brand-primary cursor-pointer transition-colors" />
                         </div>
                     </div>
                 </div>

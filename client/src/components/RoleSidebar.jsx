@@ -2,14 +2,10 @@ import React, { useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    LayoutDashboard, BookOpen, Users, DollarSign,
-    Settings, LogOut, PlusCircle, BarChart, MessageSquare,
-    Bell, Star, Award, Search, Sparkles, Package,
-    LayoutGrid, Rocket,
-    Upload, BarChart3, ChevronLeft, ChevronRight, Heart, TrendingUp,
-    FileText, Clock, Video, PenTool, Film, ShieldCheck, ClipboardList,
-    Cpu, GitBranch, Database, Globe, Map, Radio, Trophy
+    Rocket, ChevronLeft, ChevronRight, LogOut
 } from 'lucide-react';
+import { navConfigs } from '../utils/navigation';
+import { getAssetUrl } from '../utils/urlUtils';
 
 const RoleSidebar = ({ user, onLogout, isCollapsed, setIsCollapsed }) => {
     const location = useLocation();
@@ -39,90 +35,6 @@ const RoleSidebar = ({ user, onLogout, isCollapsed, setIsCollapsed }) => {
             }
         };
     }, [user?.role]);
-
-    const navConfigs = {
-        student: [
-            { icon: LayoutGrid, label: 'Dashboard', path: '/dashboard' },
-            { icon: BookOpen, label: 'My Learning', path: '/my-learning' },
-            { type: 'divider', label: 'Browse' },
-            { icon: Search, label: 'Browse Courses', path: '/browse' },
-            { icon: LayoutGrid, label: 'Categories', path: '/categories' },
-            { icon: Users, label: 'Instructors', path: '/instructors' },
-            { icon: Star, label: 'My Instructors', path: '/my-instructors' },
-            { type: 'divider', label: 'Discovery' },
-            { icon: Film, label: 'Shorts', path: '/reels' },
-            { icon: Radio, label: 'Social Media', path: '/social' },
-            { icon: TrendingUp, label: 'Trending', path: '/trending' },
-            { icon: Globe, label: 'Discover', path: '/discover-sectors' },
-            { type: 'divider', label: 'Advanced' },
-            { icon: Cpu, label: 'AI Tutor', path: '/intelligent-tutor' },
-            { icon: GitBranch, label: 'Skill Paths', path: '/skill-paths' },
-            { icon: Database, label: 'Storage', path: '/storage-vault' },
-            { type: 'divider', label: 'Learning' },
-            { icon: ClipboardList, label: 'Assignments', path: '/assignments' },
-            { icon: PenTool, label: 'Practice', path: '/practice' },
-            { icon: Video, label: 'Live Sessions', path: '/live' },
-            { icon: Award, label: 'Certificates', path: '/certificates' },
-            { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
-            { icon: Heart, label: 'Wishlist', path: '/wishlist' },
-            { type: 'divider', label: 'Communication' },
-            { icon: MessageSquare, label: 'Messages', path: '/messages' },
-            { icon: MessageSquare, label: 'Community', path: '/community' },
-            { icon: Bell, label: 'Announcements', path: '/announcements' },
-            { icon: Bell, label: 'Notifications', path: '/notifications' },
-            { type: 'divider', label: 'Account' },
-            { icon: FileText, label: 'My Notes', path: '/my-notes' },
-            { icon: Star, label: 'My Reviews', path: '/my-reviews' },
-            { icon: Clock, label: 'Purchase History', path: '/purchase-history' },
-            { icon: Package, label: 'Bundles', path: '/bundles' },
-            { icon: Sparkles, label: 'Subscriptions', path: '/subscriptions' },
-            { icon: Settings, label: 'Settings', path: '/profile' },
-        ],
-        instructor: [
-            { icon: BarChart3, label: 'Dashboard', path: '/instructor' },
-            { icon: BookOpen, label: 'My Courses', path: '/instructor/courses' },
-            { icon: Upload, label: 'Add Course', path: '/instructor/upload' },
-            { type: 'divider', label: 'Management' },
-            { icon: Users, label: 'My Students', path: '/instructor/students' },
-            { icon: ClipboardList, label: 'Assignments', path: '/instructor/assignments' },
-            { icon: Award, label: 'Assessments', path: '/instructor/assessments' },
-            { icon: Star, label: 'Reviews', path: '/instructor/reviews' },
-            { type: 'divider', label: 'Performance' },
-            { icon: DollarSign, label: 'Earnings', path: '/instructor/earnings' },
-            { icon: BarChart, label: 'Analytics', path: '/instructor/analytics' },
-            { icon: TrendingUp, label: 'Promotions', path: '/instructor/promotions' },
-            { type: 'divider', label: 'Communication' },
-            { icon: Bell, label: 'Announcements', path: '/instructor/announcements' },
-            { icon: MessageSquare, label: 'Messages', path: '/messages' },
-            { icon: MessageSquare, label: 'Community Feed', path: '/community' },
-            { type: 'divider', label: 'Social' },
-            { icon: Radio, label: 'Social Media', path: '/social' },
-            { icon: Video, label: 'Live Stream', path: '/instructor/live' },
-            { type: 'divider', label: 'Tools' },
-            { icon: PenTool, label: 'Articles', path: '/instructor/articles' },
-            { icon: ClipboardList, label: 'Practice Exams', path: '/instructor/practice' },
-            { icon: Award, label: 'Certificates', path: '/instructor/certificates' },
-            { icon: Package, label: 'Course Bundles', path: '/instructor/bundles' },
-            { icon: Database, label: 'Content Manager', path: '/instructor/content' },
-            { type: 'divider', label: 'Account' },
-            { icon: Bell, label: 'Notifications', path: '/notifications' },
-            { icon: Settings, label: 'Profile Settings', path: '/instructor/settings' },
-        ],
-        superadmin: [
-            { icon: BarChart3, label: 'Admin Dashboard', path: '/admin' },
-            { icon: Users, label: 'Users', path: '/admin/users' },
-            { icon: BookOpen, label: 'Courses', path: '/admin/courses' },
-            { icon: ShieldCheck, label: 'Instructors', path: '/admin/instructors' },
-            { icon: DollarSign, label: 'Payments', path: '/admin/payments' },
-            { icon: Sparkles, label: 'Subscriptions', path: '/admin/subscriptions' },
-            { type: 'divider', label: 'Content' },
-            { icon: Bell, label: 'Announcements', path: '/admin/announcements' },
-            { icon: Database, label: 'Content Manager', path: '/admin/content' },
-            { icon: BarChart, label: 'Analytics', path: '/admin/analytics' },
-            { type: 'divider', label: 'System' },
-            { icon: Settings, label: 'Settings', path: '/admin/settings' },
-        ]
-    };
 
     const navItems = navConfigs[user?.role] || navConfigs.student;
 
@@ -168,7 +80,7 @@ const RoleSidebar = ({ user, onLogout, isCollapsed, setIsCollapsed }) => {
                             <div className="relative">
                                 <div className="w-10 h-10 rounded-lg bg-dark-layer2 p-0.5 border border-white/10 overflow-hidden">
                                     <img
-                                        src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.name}&background=ffcc00&color=000`}
+                                        src={getAssetUrl(user?.avatar) || `https://ui-avatars.com/api/?name=${user?.name}&background=ffcc00&color=000`}
                                         alt=""
                                         className="w-full h-full rounded-md object-cover"
                                     />

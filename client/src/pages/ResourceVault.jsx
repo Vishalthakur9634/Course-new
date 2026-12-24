@@ -6,6 +6,8 @@ const ResourceVault = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [resources, setResources] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [showMenuId, setShowMenuId] = useState(null);
+    const [activeFilter, setActiveFilter] = useState('All');
 
     useEffect(() => {
         const fetchResources = async () => {
@@ -21,9 +23,37 @@ const ResourceVault = () => {
         fetchResources();
     }, []);
 
-    const filteredResources = resources.filter(file =>
-        file.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredResources = resources.filter(file => {
+        const matchesSearch = file.name.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesFilter = activeFilter === 'All' || file.type === activeFilter || (activeFilter === 'Source' && file.type?.includes('Code'));
+        return matchesSearch && matchesFilter;
+    });
+
+    const handleCopyLink = (file) => {
+        navigator.clipboard.writeText(file.url || window.location.href);
+        alert('Resource link copied to clipboard');
+        setShowMenuId(null);
+    };
+
+    const handleViewDetails = (file) => {
+        alert(`Resource: ${file.name}\nType: ${file.type}\nSecurity: ${file.security}\nDate: ${file.date}`);
+        setShowMenuId(null);
+    };
+
+    const handleDownload = (file) => {
+        if (!file.url) {
+            alert('File source not synchronized');
+            return;
+        }
+        window.open(file.url, '_blank');
+    };
+
+    const totalStorage = 1000; // 1GB in MB
+    const usedStorage = resources.reduce((acc, file) => {
+        const size = parseFloat(file.size) || 0;
+        return acc + size;
+    }, 0);
+    const usagePercent = (usedStorage / totalStorage) * 100;
 
     if (loading) return (
         <div className="flex items-center justify-center min-h-[400px]">
@@ -65,10 +95,10 @@ const ResourceVault = () => {
                             <div className="space-y-3">
                                 <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest">
                                     <span className="text-dark-muted">Current Load</span>
-                                    <span className="text-white">74.2%</span>
+                                    <span className="text-white">{usagePercent.toFixed(1)}%</span>
                                 </div>
                                 <div className="h-1 bg-white/5 rounded-full overflow-hidden">
-                                    <div className="h-full bg-brand-primary" style={{ width: '74.2%' }} />
+                                    <div className="h-full bg-brand-primary" style={{ width: `${usagePercent}%` }} />
                                 </div>
                             </div>
                         </div>
@@ -104,8 +134,8 @@ const ResourceVault = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-white/5">
-                                    {filteredResources.length > 0 ? filteredResources.map(file => (
-                                        <tr key={file.id} className="hover:bg-white/[0.02] transition-colors group">
+                                    {filteredResources.length > 0 ? filteredResources.map((file, idx) => (
+                                        <tr key={file._id || file.id || idx} className="hover:bg-white/[0.02] transition-colors group">
                                             <td className="px-8 py-6">
                                                 <div className="flex items-center gap-5">
                                                     <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-brand-primary group-hover:bg-brand-primary group-hover:text-dark-bg group-hover:border-brand-primary transition-all shadow-lg">
@@ -129,12 +159,31 @@ const ResourceVault = () => {
                                             <td className="px-8 py-6 text-[11px] font-bold text-dark-muted opacity-60">{file.date}</td>
                                             <td className="px-8 py-6 text-right">
                                                 <div className="flex items-center justify-end gap-2">
-                                                    <button className="p-2.5 bg-white/5 hover:bg-brand-primary/20 rounded-xl text-brand-primary border border-white/5 transition-all shadow-md">
+                                                    <button
+                                                        onClick={() => handleDownload(file)}
+                                                        className="p-2.5 bg-white/5 hover:bg-brand-primary/20 rounded-xl text-brand-primary border border-white/5 transition-all shadow-md"
+                                                    >
                                                         <Download size={16} />
                                                     </button>
-                                                    <button className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-dark-muted border border-white/5 transition-all">
-                                                        <MoreVertical size={16} />
-                                                    </button>
+                                                    <div className="relative">
+                                                        <button
+                                                            onClick={() => setShowMenuId(showMenuId === file._id ? null : file._id)}
+                                                            className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-dark-muted border border-white/5 transition-all"
+                                                        >
+                                                            <MoreVertical size={16} />
+                                                        </button>
+
+                                                        {showMenuId === file._id && (
+                                                            <div className="absolute right-0 mt-2 w-48 bg-[#1a1a1a] border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden">
+                                                                <button onClick={() => handleCopyLink(file)} className="w-full px-5 py-3 text-left text-[11px] font-bold uppercase tracking-widest text-white hover:bg-white/5 transition-colors flex items-center gap-3">
+                                                                    <Download size={14} className="text-brand-primary" /> Copy Link
+                                                                </button>
+                                                                <button onClick={() => handleViewDetails(file)} className="w-full px-5 py-3 text-left text-[11px] font-bold uppercase tracking-widest text-white hover:bg-white/5 transition-colors flex items-center gap-3 border-t border-white/5">
+                                                                    <Info size={14} className="text-brand-primary" /> Details
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </td>
                                         </tr>
@@ -161,11 +210,18 @@ const ResourceVault = () => {
             {/* Feature Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pt-6">
                 {[
-                    { icon: <HardDrive size={22} />, title: "Curriculum Assets", subtitle: "Strategic documentation", color: "text-brand-primary" },
-                    { icon: <FileCode size={22} />, title: "Project Source", subtitle: "Technical binaries & samples", color: "text-white" },
-                    { icon: <CheckCircle size={22} />, title: "Verified Delivery", subtitle: "Encrypted material access", color: "text-white" }
+                    { icon: <HardDrive size={22} />, title: "Curriculum Assets", subtitle: "Strategic documentation", type: "PDF" },
+                    { icon: <FileCode size={22} />, title: "Project Source", subtitle: "Technical binaries & samples", type: "Source" },
+                    { icon: <CheckCircle size={22} />, title: "Verified Delivery", subtitle: "Encrypted material access", type: "All" }
                 ].map((feature, i) => (
-                    <div key={i} className="bg-[#141414] p-8 rounded-3xl border border-white/5 hover:border-brand-primary/20 transition-all cursor-pointer group shadow-xl">
+                    <div
+                        key={i}
+                        onClick={() => {
+                            setActiveFilter(feature.type);
+                            alert(`Vault filter set to: ${feature.title}`);
+                        }}
+                        className={`bg-[#141414] p-8 rounded-3xl border transition-all cursor-pointer group shadow-xl ${activeFilter === feature.type ? 'border-brand-primary/40' : 'border-white/5 hover:border-brand-primary/20'}`}
+                    >
                         <div className="flex items-center gap-6">
                             <div className={`w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center ${feature.color} group-hover:bg-brand-primary group-hover:text-dark-bg transition-all shadow-lg`}>
                                 {feature.icon}

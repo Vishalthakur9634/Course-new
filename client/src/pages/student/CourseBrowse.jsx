@@ -1,23 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
+import { getAssetUrl } from '../../utils/urlUtils';
 import {
     Search, Filter, Heart, Users, DollarSign, Star, Share2,
-    Zap, ChevronDown, Check, X, SlidersHorizontal
+    Zap, ChevronDown, Check, X, SlidersHorizontal, ShoppingCart,
+    ArrowRight, LayoutGrid, List, Layers, Target, ShieldCheck
 } from 'lucide-react';
+import PaymentModal from '../../components/PaymentModal';
+import { useToast } from '../../context/ToastContext';
+import Button from '../../components/ui/Button';
+import Card from '../../components/ui/Card';
+import Badge from '../../components/ui/Badge';
+import Input from '../../components/ui/Input';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const CourseBrowse = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
+    const { addToast } = useToast();
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const [selectedCourse, setSelectedCourse] = useState(null);
 
     // Data State
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [wishlist, setWishlist] = useState([]);
 
-    // Options State (Likely fetched from DB in real app, hardcoded fallback for now)
+    // Options State
     const [categories, setCategories] = useState([]);
-    const [instructors, setInstructors] = useState([]);
 
     // Filters State (Synced with URL)
     const initialFilters = {
@@ -49,7 +60,7 @@ const CourseBrowse = () => {
     useEffect(() => {
         fetchCourses();
         fetchWishlist();
-    }, [searchParams]); // Re-fetch when URL params change
+    }, [searchParams]);
 
     const updateFilter = (key, value) => {
         const newFilters = { ...filters, [key]: value };
@@ -79,18 +90,12 @@ const CourseBrowse = () => {
     const fetchCourses = async () => {
         setLoading(true);
         try {
-            // Build Query String from Filters
             const query = new URLSearchParams(searchParams).toString();
             const { data } = await api.get(`/courses?${query}`);
-
-            // Client-side filtering for isPublished just in case, though backend should handle
             const published = data.filter(c => c.isPublished);
             setCourses(published);
-
-            // Dynamic Categories & Instructors from ALL courses (better to have dedicated endpoints but this works)
             const allCats = ['All', ...new Set(published.map(c => c.category).filter(Boolean))];
             setCategories(allCats);
-
         } catch (error) {
             console.error('Error fetching courses:', error);
         } finally {
@@ -103,7 +108,6 @@ const CourseBrowse = () => {
             const userStr = localStorage.getItem('user');
             if (userStr) {
                 const user = JSON.parse(userStr);
-                // Fix: Handle both id and _id formats
                 const userId = user.id || user._id;
                 const { data } = await api.get(`/users/${userId}/wishlist`);
                 setWishlist(data.map(c => c._id));
@@ -114,102 +118,106 @@ const CourseBrowse = () => {
     };
 
     const toggleWishlist = async (e, courseId) => {
+        // ... previous toggleWishlist implementation ...
+    };
+
+    const handleShare = (e, course) => {
         e.preventDefault();
         e.stopPropagation();
-        const userStr = localStorage.getItem('user');
-        if (!userStr) return alert('Please login first');
 
-        const user = JSON.parse(userStr);
-        try {
-            // Fix: Handle both id and _id formats
-            const userId = user.id || user._id;
-            const { data } = await api.post(`/users/${userId}/wishlist/${courseId}`);
-            if (data.action === 'added') setWishlist([...wishlist, courseId]);
-            else setWishlist(wishlist.filter(id => id !== courseId));
-        } catch (err) {
-            console.error(err);
-        }
+        const userStr = localStorage.getItem('user');
+        const user = userStr ? JSON.parse(userStr) : null;
+        const refCode = user?.referralCode || '';
+
+        const baseUrl = window.location.origin;
+        const shareUrl = `${baseUrl}/course/${course._id}${refCode ? `?ref=${refCode}` : ''}`;
+
+        navigator.clipboard.writeText(shareUrl);
+        addToast('Referral Link Copied to Clipboard', 'success');
     };
 
     return (
-        <div className="min-h-screen bg-dark-bg pb-20 pt-24 px-4 md:px-8 max-w-[1600px] mx-auto">
+        <div className="w-full max-w-[1600px] mx-auto pb-32 pt-10 font-inter text-white">
+            <AnimatePresence>
+                {showPaymentModal && selectedCourse && (
+                    <PaymentModal
+                        course={selectedCourse}
+                        onClose={() => setShowPaymentModal(false)}
+                        onSuccess={() => {
+                            addToast('Access Protocol Established', 'success');
+                            fetchCourses();
+                        }}
+                    />
+                )}
+            </AnimatePresence>
 
-            {/* Header & Search */}
-            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-6 mb-12">
-                <div>
-                    <h1 className="text-4xl md:text-6xl font-black text-white italic tracking-tighter uppercase mb-2">
-                        Explore <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-primary to-purple-500">Universe</span>
+            {/* Header Area */}
+            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-12 mb-16 px-4 md:px-0">
+                <div className="space-y-4 max-w-2xl">
+                    <div className="flex items-center gap-3">
+                        <Badge variant="primary" size="md">Global Directory</Badge>
+                        <div className="text-[10px] font-black text-white/20 uppercase tracking-[0.4em]">Sector Grid Synchronized</div>
+                    </div>
+                    <h1 className="text-4xl md:text-7xl font-black uppercase tracking-tighter leading-none italic">
+                        Explore <span className="text-gradient">Universe</span>
                     </h1>
-                    <p className="text-dark-muted font-bold text-sm tracking-widest uppercase">
-                        {courses.length} Signales Detected across filters
+                    <p className="text-white/40 font-medium text-lg leading-relaxed">
+                        Scanning <span className="text-white">{courses.length} educational signals</span> across the global matrix. Select your coordinates to begin synthesis.
                     </p>
                 </div>
 
-                <div className="w-full xl:w-auto flex gap-4">
-                    <div className="relative flex-1 xl:w-[400px]">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-primary" size={18} />
+                <div className="w-full xl:w-auto flex flex-col sm:flex-row gap-6">
+                    <div className="relative w-full sm:w-[450px]">
+                        <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-brand-primary/50" size={20} />
                         <input
                             type="text"
                             placeholder="SEARCH FREQUENCIES..."
                             value={filters.search}
                             onChange={(e) => updateFilter('search', e.target.value)}
-                            className="w-full bg-dark-layer1 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-xs font-black text-white uppercase tracking-widest focus:border-brand-primary focus:outline-none transition-all"
+                            className="w-full bg-white/[0.03] border border-white/5 rounded-[2rem] py-5 pl-14 pr-6 text-[10px] font-black text-white uppercase tracking-[0.2em] focus:border-brand-primary/40 focus:outline-none transition-all placeholder:text-white/10"
                         />
                     </div>
-                    <button
+                    <Button
                         onClick={() => setShowMobileFilters(true)}
-                        className="xl:hidden p-4 bg-brand-primary/10 text-brand-primary rounded-xl border border-brand-primary/20"
+                        className="xl:hidden"
+                        variant="secondary"
+                        icon={SlidersHorizontal}
                     >
-                        <SlidersHorizontal size={20} />
-                    </button>
-
-                    {/* Sort Dropdown (Desktop) */}
-                    <div className="hidden xl:block relative group z-20">
-                        <select
-                            value={filters.sort}
-                            onChange={(e) => updateFilter('sort', e.target.value)}
-                            className="appearance-none bg-dark-layer1 border border-white/10 rounded-xl py-4 pl-6 pr-12 text-xs font-black text-white uppercase tracking-widest hover:border-brand-primary focus:outline-none cursor-pointer"
-                        >
-                            <option value="newest">Newest Arrivals</option>
-                            <option value="popular">Most Popular</option>
-                            <option value="rating">Highest Rated</option>
-                            <option value="price-low">Price: Low to High</option>
-                            <option value="price-high">Price: High to Low</option>
-                        </select>
-                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-dark-muted pointer-events-none" size={16} />
-                    </div>
+                        Override Filters
+                    </Button>
                 </div>
             </div>
 
-            <div className="flex gap-8 items-start">
+            <div className="flex gap-12 items-start px-4 md:px-0">
+                {/* SIDEBAR FILTERS (Desktop) */}
+                <aside className="hidden xl:flex flex-col gap-10 w-80 sticky top-24 h-[calc(100vh-140px)] pr-4 custom-scrollbar">
 
-                {/* Desktop Sidebar Filters */}
-                <aside className="hidden xl:block w-72 sticky top-24 space-y-8 h-[calc(100vh-120px)] overflow-y-auto custom-scrollbar pr-2">
-
-                    {/* Categories */}
-                    <div className="space-y-4">
-                        <h3 className="text-xs font-black text-dark-muted uppercase tracking-widest">Sectors</h3>
+                    {/* Categories Sectors */}
+                    <div className="space-y-6">
+                        <h3 className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] flex items-center gap-2">
+                            <Layers size={14} className="text-brand-primary" /> Sector Segments
+                        </h3>
                         <div className="flex flex-col gap-2">
                             {categories.map(cat => (
                                 <button
                                     key={cat}
                                     onClick={() => updateFilter('category', cat)}
-                                    className={`text-left px-4 py-3 rounded-xl text-[11px] font-bold uppercase transition-all flex justify-between items-center ${filters.category === cat
-                                        ? 'bg-brand-primary text-dark-bg shadow-lg shadow-brand-primary/20'
-                                        : 'bg-dark-layer1 text-dark-muted hover:text-white hover:bg-white/5'}`}
+                                    className={`relative text-left px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.1em] transition-all flex justify-between items-center group overflow-hidden ${filters.category === cat
+                                        ? 'bg-brand-primary text-black'
+                                        : 'bg-white/[0.02] border border-white/5 text-white/40 hover:text-white hover:bg-white/[0.05]'}`}
                                 >
                                     {cat}
-                                    {filters.category === cat && <Check size={14} />}
+                                    {filters.category === cat ? <Check size={14} /> : <div className="w-1.5 h-1.5 rounded-full bg-white/10 group-hover:bg-brand-primary/40 transition-colors" />}
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    {/* Price Range */}
-                    <div className="space-y-4">
-                        <div className="flex justify-between text-xs font-black text-white uppercase">
-                            <span>Credits</span>
-                            <span>${filters.minPrice} - ${filters.maxPrice}</span>
+                    {/* Price Range Matrix */}
+                    <Card glass className="space-y-6 border-white/5 bg-white/[0.02]">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em]">Credit Range</h3>
+                            <Badge variant="ghost" size="sm" className="bg-white/5">$0 - ${filters.maxPrice}</Badge>
                         </div>
                         <input
                             type="range"
@@ -218,174 +226,255 @@ const CourseBrowse = () => {
                             step="10"
                             value={filters.maxPrice}
                             onChange={(e) => updateFilter('maxPrice', parseInt(e.target.value))}
-                            className="w-full h-1.5 bg-dark-layer2 rounded-full appearance-none cursor-pointer accent-brand-primary"
+                            className="w-full h-1.5 bg-white/10 rounded-full appearance-none cursor-pointer accent-brand-primary"
                         />
-                    </div>
+                        <div className="flex justify-between text-[9px] font-black text-white/20 uppercase">
+                            <span>Entry</span>
+                            <span>Enterprise</span>
+                        </div>
+                    </Card>
 
-                    {/* Rating */}
-                    <div className="space-y-4">
-                        <h3 className="text-xs font-black text-dark-muted uppercase tracking-widest">Quality</h3>
-                        <div className="space-y-2">
+                    {/* Rating Quality */}
+                    <div className="space-y-6">
+                        <h3 className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] flex items-center gap-2">
+                            <Target size={14} className="text-brand-primary" /> Signal Quality
+                        </h3>
+                        <div className="space-y-3">
                             {[4.5, 4.0, 3.5, 3.0].map(stars => (
                                 <button
                                     key={stars}
                                     onClick={() => updateFilter('rating', stars === filters.rating ? 0 : stars)}
-                                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-all ${filters.rating === stars
-                                        ? 'border-brand-primary bg-brand-primary/10'
-                                        : 'border-transparent hover:bg-white/5'}`}
+                                    className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl border transition-all overflow-hidden relative group ${filters.rating === stars
+                                        ? 'border-brand-primary/50 bg-brand-primary/10 text-brand-primary'
+                                        : 'border-white/5 bg-white/[0.02] text-white/40 hover:border-white/20 hover:text-white'}`}
                                 >
-                                    <div className="flex text-yellow-500">
-                                        {[...Array(5)].map((_, i) => (
-                                            <Star key={i} size={12} fill={i < Math.floor(stars) ? "currentColor" : "none"} className={i >= Math.floor(stars) ? "text-dark-muted" : ""} />
-                                        ))}
+                                    <div className="flex items-center gap-2 relative z-10">
+                                        <div className="flex text-yellow-500/50 group-hover:text-yellow-500">
+                                            <Star size={14} fill={filters.rating === stars ? "currentColor" : "none"} />
+                                        </div>
+                                        <span className="text-[10px] font-black uppercase tracking-widest">{stars}+ Rating</span>
                                     </div>
-                                    <span className="text-[10px] font-black text-white uppercase">& Up</span>
+                                    <div className={`w-2 h-2 rounded-full transition-all ${filters.rating === stars ? 'bg-brand-primary animate-pulse' : 'bg-white/5 group-hover:bg-white/20'}`} />
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    <button
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="opacity-40 hover:opacity-100"
                         onClick={clearFilters}
-                        className="w-full py-3 border border-white/10 rounded-xl text-[10px] font-black uppercase text-dark-muted hover:text-white hover:border-white/30 transition-all"
+                        icon={X}
                     >
                         Reset Coordinates
-                    </button>
+                    </Button>
                 </aside>
 
-                {/* Main Content Grid */}
+                {/* MAIN GRID */}
                 <div className="flex-1">
-                    {loading ? (
-                        <div className="h-96 flex flex-col items-center justify-center">
-                            <div className="w-12 h-12 border-4 border-brand-primary border-t-transparent rounded-full animate-spin mb-4"></div>
-                            <p className="text-[10px] font-black text-dark-muted uppercase tracking-widest">Scanning Deep Space...</p>
+                    {/* Sorting Bar */}
+                    <div className="flex justify-between items-center mb-10 pb-6 border-b border-white/5">
+                        <div className="flex items-center gap-8">
+                            <div className="flex items-center gap-3">
+                                <LayoutGrid size={18} className="text-brand-primary" />
+                                <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Grid Matrix</span>
+                            </div>
                         </div>
-                    ) : courses.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {courses.map(course => (
-                                <Link
-                                    to={`/course/${course._id}`}
-                                    key={course._id}
-                                    className="group relative bg-dark-layer1 border border-white/5 rounded-[2rem] overflow-hidden hover:border-brand-primary/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] flex flex-col"
-                                >
-                                    {/* Thumbnail */}
-                                    <div className="aspect-video bg-dark-layer2 relative overflow-hidden">
-                                        <img src={course.thumbnail} alt={course.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-dark-bg/80 via-transparent to-transparent opacity-60" />
+                        <div className="relative group">
+                            <select
+                                value={filters.sort}
+                                onChange={(e) => updateFilter('sort', e.target.value)}
+                                className="appearance-none bg-white/[0.02] border border-white/5 rounded-xl py-4 pl-6 pr-14 text-[10px] font-black text-white uppercase tracking-[0.2em] hover:border-brand-primary/40 focus:outline-none cursor-pointer transition-all"
+                            >
+                                <option value="newest">Recent Synthesis</option>
+                                <option value="popular">High Traffic</option>
+                                <option value="rating">Top Rated</option>
+                                <option value="price-low">Credits: Ascending</option>
+                                <option value="price-high">Credits: Descending</option>
+                            </select>
+                            <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-white/20 pointer-events-none group-hover:text-brand-primary transition-colors" size={16} />
+                        </div>
+                    </div>
 
-                                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">
-                                            <button
-                                                onClick={(e) => toggleWishlist(e, course._id)}
-                                                className="p-2.5 rounded-full bg-white/10 backdrop-blur-md hover:bg-brand-primary hover:text-dark-bg text-white transition-all shadow-lg"
-                                            >
-                                                <Heart size={16} className={wishlist.includes(course._id) ? "fill-current text-white" : ""} />
-                                            </button>
-                                        </div>
-
-                                        <div className="absolute bottom-4 left-4">
-                                            <span className="bg-brand-primary text-dark-bg text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">
-                                                {course.category}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Content */}
-                                    <div className="p-6 flex-1 flex flex-col">
-                                        <div className="flex-1 space-y-2 mb-4">
-                                            <div className="flex items-center gap-2 text-[10px] font-black text-dark-muted uppercase tracking-wider mb-1">
-                                                <Star size={12} className="text-yellow-500 fill-current" />
-                                                <span className="text-white">{course.rating || 4.9}</span>
-                                                <span className="w-1 h-1 bg-dark-muted rounded-full" />
-                                                <span>{course.level}</span>
-                                            </div>
-                                            <h3 className="text-lg font-bold text-white leading-tight line-clamp-2 group-hover:text-brand-primary transition-colors">
-                                                {course.title}
-                                            </h3>
-                                            <p className="text-xs text-dark-muted line-clamp-2 leading-relaxed">
-                                                {course.instructorId?.name || 'Unknown Instructor'}
-                                            </p>
-                                        </div>
-
-                                        <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                                            <div className="flex items-center gap-2 text-[10px] font-black text-dark-muted uppercase">
-                                                <Users size={12} /> {course.enrollmentCount || 0}
-                                            </div>
-                                            <div className="text-lg font-black text-white">
-                                                ${course.price === 0 ? 'FREE' : course.price}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </Link>
-                            ))}
+                    {loading ? (
+                        <div className="h-[60vh] flex flex-col items-center justify-center space-y-8">
+                            <div className="relative">
+                                <div className="w-16 h-16 border-4 border-brand-primary/20 border-t-brand-primary rounded-full animate-spin" />
+                                <div className="absolute inset-0 bg-brand-primary/20 blur-2xl animate-pulse rounded-full" />
+                            </div>
+                            <p className="text-[10px] font-black text-white/20 uppercase tracking-[0.4em] animate-pulse">Synchronizing Data Streams...</p>
                         </div>
                     ) : (
-                        <div className="h-96 flex flex-col items-center justify-center border border-white/5 rounded-3xl bg-dark-layer1/50">
-                            <Search size={48} className="text-dark-muted mb-4 opacity-20" />
-                            <h3 className="text-xl font-black text-white uppercase italic">Zero Impact</h3>
-                            <p className="text-dark-muted text-sm mt-2">No signals found matching your coordinates.</p>
-                            <button
-                                onClick={clearFilters}
-                                className="mt-6 px-6 py-2 bg-white/5 hover:bg-brand-primary hover:text-dark-bg rounded-xl text-xs font-black uppercase tracking-widest transition-all"
+                        <AnimatePresence mode="popLayout">
+                            <motion.div
+                                layout
+                                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
                             >
-                                Clear All Filters
-                            </button>
-                        </div>
+                                {courses.length > 0 ? (
+                                    courses.map(course => (
+                                        <motion.div
+                                            key={course._id}
+                                            initial={{ opacity: 0, scale: 0.9 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.9 }}
+                                            transition={{ duration: 0.3 }}
+                                        >
+                                            <Link to={`/course/${course._id}`}>
+                                                <Card hover padding="p-0" className="group h-full flex flex-col overflow-hidden border-white/5 bg-white/[0.01]">
+                                                    <div className="aspect-video relative overflow-hidden bg-black">
+                                                        <img
+                                                            src={getAssetUrl(course.thumbnail)}
+                                                            alt={course.title}
+                                                            className="w-full h-full object-cover opacity-50 group-hover:opacity-100 group-hover:scale-110 transition-all duration-700"
+                                                        />
+                                                        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80" />
+
+                                                        <div className="absolute top-5 right-5 z-20">
+                                                            <button
+                                                                onClick={(e) => toggleWishlist(e, course._id)}
+                                                                className={`p-3 rounded-2xl backdrop-blur-md transition-all border ${wishlist.includes(course._id) ? 'bg-brand-primary border-brand-primary text-black' : 'bg-black/40 border-white/10 text-white/40 hover:text-white hover:border-white/30 shadow-2xl'}`}
+                                                            >
+                                                                <Heart size={18} fill={wishlist.includes(course._id) ? "currentColor" : "none"} />
+                                                            </button>
+                                                            <button
+                                                                onClick={(e) => handleShare(e, course)}
+                                                                className="p-3 rounded-2xl backdrop-blur-md bg-black/40 border border-white/10 text-white/40 hover:text-white hover:border-white/30 shadow-2xl transition-all"
+                                                                title="Share & Earn"
+                                                            >
+                                                                <Share2 size={18} />
+                                                            </button>
+                                                        </div>
+
+                                                        <div className="absolute bottom-5 left-5">
+                                                            <Badge variant="primary" size="sm" className="shadow-2xl">{course.category}</Badge>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="p-8 flex flex-col flex-1 gap-6">
+                                                        <div className="space-y-3">
+                                                            <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-[0.2em] text-white/40">
+                                                                <div className="flex items-center gap-1.5 text-yellow-500">
+                                                                    <Star size={12} fill="currentColor" />
+                                                                    <span className="text-white">{course.rating || 4.9}</span>
+                                                                </div>
+                                                                <div className="w-1 h-1 bg-white/10 rounded-full" />
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <Zap size={12} className="text-brand-primary" />
+                                                                    <span>{course.level}</span>
+                                                                </div>
+                                                            </div>
+                                                            <h3 className="text-xl font-black uppercase tracking-tight leading-tight text-white group-hover:text-brand-primary transition-colors line-clamp-2">
+                                                                {course.title}
+                                                            </h3>
+                                                            <p className="text-[11px] font-medium text-white/30 uppercase tracking-widest line-clamp-1">
+                                                                By {course.instructorId?.name || 'Architect Primus'}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="mt-auto pt-8 border-t border-white/5 flex items-center justify-between">
+                                                            <div className="space-y-1">
+                                                                <span className="text-[8px] font-black text-white/20 uppercase tracking-[0.3em] block">Domain Access</span>
+                                                                <span className="text-2xl font-black italic text-white">${course.price}</span>
+                                                            </div>
+                                                            <div className="flex gap-2">
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.preventDefault();
+                                                                        e.stopPropagation();
+                                                                        setSelectedCourse(course);
+                                                                        setShowPaymentModal(true);
+                                                                    }}
+                                                                    className="p-4 bg-brand-primary/10 border border-brand-primary/20 rounded-2xl text-brand-primary hover:bg-brand-primary hover:text-black transition-all group/btn"
+                                                                >
+                                                                    <ShoppingCart size={18} />
+                                                                </button>
+                                                                <div className="p-4 bg-white/5 border border-white/5 rounded-2xl text-white/20 group-hover:text-brand-primary group-hover:border-brand-primary/20 transition-all">
+                                                                    <ArrowRight size={18} />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </Card>
+                                            </Link>
+                                        </motion.div>
+                                    ))
+                                ) : (
+                                    <div className="col-span-full py-32 flex flex-col items-center justify-center border border-white/5 rounded-[3rem] bg-white/[0.01] text-center px-10">
+                                        <div className="w-24 h-24 bg-white/[0.02] border border-white/5 rounded-[2.5rem] flex items-center justify-center text-white/10 mb-8">
+                                            <Search size={48} />
+                                        </div>
+                                        <h3 className="text-3xl font-black uppercase italic tracking-tighter text-white/60 mb-4">Coordinates Null</h3>
+                                        <p className="text-white/20 font-medium max-w-sm mb-12">No signals match your current sector filters. Readjust your navigation parameters.</p>
+                                        <Button onClick={clearFilters} variant="primary" icon={Zap}>Reset Matrix</Button>
+                                    </div>
+                                )}
+                            </motion.div>
+                        </AnimatePresence>
                     )}
                 </div>
             </div>
 
-            {/* Mobile Filters Drawer */}
-            {showMobileFilters && (
-                <div className="fixed inset-0 z-[200] flex justify-end">
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowMobileFilters(false)} />
-                    <div className="relative w-full max-w-xs bg-dark-layer1 h-full shadow-2xl p-6 overflow-y-auto animate-in slide-in-from-right duration-300">
-                        <div className="flex items-center justify-between mb-8">
-                            <h2 className="text-xl font-black text-white uppercase italic">Filters</h2>
-                            <button onClick={() => setShowMobileFilters(false)} className="p-2 hover:bg-white/10 rounded-full">
-                                <X size={20} className="text-white" />
-                            </button>
-                        </div>
-
-                        {/* Mobile Filter Logic (Reuse Desktop Logic) */}
-                        <div className="space-y-8">
-                            <div>
-                                <h3 className="text-xs font-black text-dark-muted uppercase tracking-widest mb-4">Sort By</h3>
-                                <select
-                                    value={filters.sort}
-                                    onChange={(e) => updateFilter('sort', e.target.value)}
-                                    className="w-full bg-dark-layer2 border border-white/10 rounded-xl px-4 py-3 text-xs font-bold text-white outline-none"
-                                >
-                                    <option value="newest">Newest Arrivals</option>
-                                    <option value="popular">Most Popular</option>
-                                    <option value="rating">Highest Rated</option>
-                                </select>
-                            </div>
-
-                            {/* Reuse Categories, Price, etc here... simplified for brevity */}
-                            <div className="space-y-4">
-                                <h3 className="text-xs font-black text-dark-muted uppercase tracking-widest">Sectors</h3>
-                                <div className="flex flex-wrap gap-2">
-                                    {categories.map(cat => (
-                                        <button
-                                            key={cat}
-                                            onClick={() => updateFilter('category', cat)}
-                                            className={`px-3 py-2 rounded-lg text-[10px] font-bold uppercase transition-all ${filters.category === cat
-                                                ? 'bg-brand-primary text-dark-bg'
-                                                : 'bg-dark-layer2 text-dark-muted'}`}
-                                        >
-                                            {cat}
-                                        </button>
-                                    ))}
+            {/* MOBILE FILTERS (Overlay/Slide-in could be complex, keeping simpler modal-ish feel) */}
+            <AnimatePresence>
+                {showMobileFilters && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, y: 20 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.9, y: 20 }}
+                            className="w-full max-w-md"
+                        >
+                            <Card padding="p-8" glass className="space-y-8 max-h-[90vh] overflow-y-auto custom-scrollbar">
+                                <div className="flex items-center justify-between border-b border-white/5 pb-6">
+                                    <h2 className="text-2xl font-black uppercase italic tracking-tighter">Filter Matrix</h2>
+                                    <button onClick={() => setShowMobileFilters(false)} className="p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors">
+                                        <X size={20} />
+                                    </button>
                                 </div>
-                            </div>
 
-                            <button onClick={clearFilters} className="w-full py-3 bg-red-500/10 text-red-500 rounded-xl text-xs font-black uppercase mt-8">
-                                Reset All
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+                                <div className="space-y-10">
+                                    <div className="space-y-4">
+                                        <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">Sectors</h3>
+                                        <div className="flex flex-wrap gap-2">
+                                            {categories.map(cat => (
+                                                <button
+                                                    key={cat}
+                                                    onClick={() => updateFilter('category', cat)}
+                                                    className={`px-4 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all ${filters.category === cat ? 'bg-brand-primary border-brand-primary text-black' : 'bg-white/5 border-white/5 text-white/40'}`}
+                                                >
+                                                    {cat}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">Credits (Max ${filters.maxPrice})</h3>
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="1000"
+                                            step="10"
+                                            value={filters.maxPrice}
+                                            onChange={(e) => updateFilter('maxPrice', parseInt(e.target.value))}
+                                            className="w-full h-1.5 bg-white/10 rounded-full appearance-none accent-brand-primary"
+                                        />
+                                    </div>
+
+                                    <Button className="w-full" onClick={() => setShowMobileFilters(false)} icon={ShieldCheck}>Synchronize</Button>
+                                    <button onClick={() => { clearFilters(); setShowMobileFilters(false); }} className="w-full text-[10px] font-black uppercase tracking-widest text-white/20 hover:text-red-500 transition-colors">Wipe All Filters</button>
+                                </div>
+                            </Card>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };

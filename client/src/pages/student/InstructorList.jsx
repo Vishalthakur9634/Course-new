@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../utils/api';
+import { getAssetUrl } from '../../utils/urlUtils';
 import { Users, Search, Star, BookOpen } from 'lucide-react';
 
 const InstructorList = () => {
@@ -66,7 +67,7 @@ const InstructorList = () => {
                         <div className="flex flex-col items-center text-center">
                             <div className="w-24 h-24 rounded-full bg-dark-layer2 mb-4 overflow-hidden border-2 border-transparent group-hover:border-brand-primary transition-colors">
                                 {instructor.avatar ? (
-                                    <img src={instructor.avatar} alt={instructor.name} className="w-full h-full object-cover" />
+                                    <img src={getAssetUrl(instructor.avatar)} alt={instructor.name} className="w-full h-full object-cover" />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-dark-muted">
                                         {instructor.name.charAt(0)}

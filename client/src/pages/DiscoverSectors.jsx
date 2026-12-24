@@ -5,6 +5,8 @@ import api from '../utils/api';
 const DiscoverSectors = () => {
     const [sectors, setSectors] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [viewMode, setViewMode] = useState('matrix');
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         const fetchSectors = async () => {
@@ -42,8 +44,18 @@ const DiscoverSectors = () => {
                 </div>
 
                 <div className="bg-[#141414] p-1.5 rounded-2xl border border-white/5 flex gap-1.5 shadow-xl">
-                    <button className="px-8 py-3 rounded-xl bg-brand-primary text-dark-bg font-bold text-[10px] uppercase tracking-widest transition-all shadow-lg shadow-brand-primary/10">Matrix View</button>
-                    <button className="px-8 py-3 rounded-xl text-dark-muted hover:text-white font-bold text-[10px] uppercase tracking-widest transition-all">Registry View</button>
+                    <button
+                        onClick={() => setViewMode('matrix')}
+                        className={`px-8 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all ${viewMode === 'matrix' ? 'bg-brand-primary text-dark-bg shadow-lg shadow-brand-primary/10' : 'text-dark-muted hover:text-white'}`}
+                    >
+                        Matrix View
+                    </button>
+                    <button
+                        onClick={() => setViewMode('registry')}
+                        className={`px-8 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all ${viewMode === 'registry' ? 'bg-brand-primary text-dark-bg shadow-lg shadow-brand-primary/10' : 'text-dark-muted hover:text-white'}`}
+                    >
+                        Registry View
+                    </button>
                 </div>
             </header>
 
@@ -71,28 +83,34 @@ const DiscoverSectors = () => {
                             type="text"
                             placeholder="SEARCH SPECIALIZATION DOMAINS..."
                             className="w-full bg-[#141414]/90 backdrop-blur-md border border-white/10 rounded-2xl py-5 px-16 text-white text-base font-bold tracking-tight focus:border-brand-primary/50 outline-none transition-all shadow-2xl"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
                 </div>
             </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                {sectors.map(sector => (
-                    <div key={sector.id} className="bg-[#141414] group relative overflow-hidden p-10 rounded-3xl border border-white/5 hover:border-brand-primary/30 transition-all cursor-pointer shadow-2xl">
-                        <div className="absolute top-0 right-0 p-10 opacity-[0.03] group-hover:opacity-[0.08] transition-all duration-700 pointer-events-none">
-                            {sector.icon || <Layers size={80} />}
+            <div className={`grid gap-8 ${viewMode === 'matrix' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1'}`}>
+                {sectors.filter(s => s.title.toLowerCase().includes(searchQuery.toLowerCase())).map(sector => (
+                    <div
+                        key={sector.id}
+                        onClick={() => alert(`Navigating to ${sector.title} specialization hub...`)}
+                        className={`bg-[#141414] group relative overflow-hidden rounded-3xl border border-white/5 hover:border-brand-primary/30 transition-all cursor-pointer shadow-2xl flex ${viewMode === 'matrix' ? 'flex-col p-10' : 'items-center p-6 gap-8'}`}
+                    >
+                        <div className={`${viewMode === 'matrix' ? 'absolute top-0 right-0 p-10' : 'relative'} opacity-[0.03] group-hover:opacity-[0.08] transition-all duration-700 pointer-events-none`}>
+                            {sector.icon || <Layers size={viewMode === 'matrix' ? 80 : 40} />}
                         </div>
 
-                        <div className={`w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-brand-primary mb-10 group-hover:bg-brand-primary group-hover:text-dark-bg group-hover:border-brand-primary transition-all shadow-xl`}>
+                        <div className={`rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-brand-primary group-hover:bg-brand-primary group-hover:text-dark-bg group-hover:border-brand-primary transition-all shadow-xl ${viewMode === 'matrix' ? 'w-16 h-16 mb-10' : 'w-14 h-14'}`}>
                             {sector.icon || <Layers size={28} />}
                         </div>
 
-                        <div className="space-y-4">
+                        <div className={`space-y-4 ${viewMode === 'matrix' ? 'flex-grow' : 'flex-1'}`}>
                             <h3 className="text-2xl font-bold text-white uppercase tracking-tight group-hover:text-brand-primary transition-colors">{sector.title}</h3>
-                            <p className="text-sm text-dark-muted font-medium leading-[1.6] opacity-70 group-hover:opacity-100 transition-opacity line-clamp-3">{sector.desc}</p>
+                            <p className="text-sm text-dark-muted font-medium leading-[1.6] opacity-70 group-hover:opacity-100 transition-opacity line-clamp-2">{sector.desc}</p>
                         </div>
 
-                        <div className="flex items-center justify-between mt-12 pt-8 border-t border-white/5">
+                        <div className={`flex items-center justify-between border-white/5 ${viewMode === 'matrix' ? 'mt-12 pt-8 border-t' : 'gap-6'}`}>
                             <div className="text-[10px] font-bold text-dark-muted uppercase tracking-[0.2em] opacity-50">{sector.count} Modules Indexed</div>
                             <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white group-hover:bg-brand-primary group-hover:text-dark-bg group-hover:border-brand-primary transition-all shadow-lg">
                                 <ArrowUpRight size={20} />
@@ -144,7 +162,12 @@ const DiscoverSectors = () => {
                         <h3 className="text-3xl font-bold text-white uppercase tracking-tight">AI Navigation</h3>
                         <p className="text-sm text-dark-muted font-medium leading-relaxed px-6 opacity-70">Secure personalized domain guidance based on professional performance metrics and career objectives.</p>
                     </div>
-                    <button className="w-full py-5 bg-brand-primary text-dark-bg font-bold rounded-2xl hover:brightness-110 transition-all shadow-xl shadow-brand-primary/20 uppercase tracking-[0.2em] text-[10px]">Initiate Evaluation</button>
+                    <button
+                        onClick={() => alert('Initiating AI career trajectory evaluation...')}
+                        className="w-full py-5 bg-brand-primary text-dark-bg font-bold rounded-2xl hover:brightness-110 transition-all shadow-xl shadow-brand-primary/20 uppercase tracking-[0.2em] text-[10px]"
+                    >
+                        Initiate Evaluation
+                    </button>
                 </div>
             </div>
         </div>

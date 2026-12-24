@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
+import { getAssetUrl } from '../../utils/urlUtils';
 import {
     Heart, MessageCircle, Share2, Play, Pause, Volume2, VolumeX,
     User, ArrowLeft, ChevronUp, ChevronDown, Sparkles, Zap, Trophy,
@@ -24,6 +25,8 @@ const Reels = () => {
     const [user, setUser] = useState(null);
     const [shareToast, setShareToast] = useState({ show: false, message: '' });
     const containerRef = useRef(null);
+    const [testResult, setTestResult] = useState(null);
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
         const storedUser = JSON.parse(localStorage.getItem('user'));
@@ -67,18 +70,40 @@ const Reels = () => {
 
             const { data } = await api.get(url);
 
+            // Filter out known broken reels (missing video files)
+            const knownBrokenFiles = ['1767801460164-2637-161442811_small.mp4'];
+            const filteredData = data.filter(reel => {
+                const videoPath = reel.videoUrl || '';
+                return !knownBrokenFiles.some(broken => videoPath.includes(broken));
+            });
+
             // If a specific ID is provided, move it to the front
-            let sortedData = data;
+            let sortedData = filteredData;
             if (specificReelId) {
-                const targetIndex = data.findIndex(r => r._id === specificReelId);
+                const targetIndex = filteredData.findIndex(r => r._id === specificReelId);
                 if (targetIndex > -1) {
-                    const target = data.splice(targetIndex, 1)[0];
-                    sortedData = [target, ...data];
+                    const target = filteredData.splice(targetIndex, 1)[0];
+                    sortedData = [target, ...filteredData];
                 }
             }
             setReels(sortedData);
-            setActiveIndex(0); // Reset to top on refill
+            setActiveIndex(0);
             if (containerRef.current) containerRef.current.scrollTop = 0;
+
+            // Diagnostic test for the first reel
+            if (sortedData.length > 0) {
+                const testUrl = getAssetUrl(sortedData[0].videoUrl);
+                console.log(`[Diagnostic] Testing first reel URL: ${testUrl}`);
+                fetch(testUrl, { method: 'HEAD' })
+                    .then(res => {
+                        console.log(`[Diagnostic] URL Status: ${res.status} ${res.statusText}`);
+                        setTestResult(res.status === 200 ? 'SUCCESS' : `FAIL_${res.status}`);
+                    })
+                    .catch(err => {
+                        console.error(`[Diagnostic] URL Fetch Error:`, err);
+                        setTestResult(`ERROR_${err.message}`);
+                    });
+            }
         } catch (error) {
             console.error('Error fetching reels:', error);
         } finally {
@@ -235,9 +260,9 @@ const Reels = () => {
             {user && (
                 <button
                     onClick={() => setShowUploadModal(true)}
-                    className="fixed bottom-24 md:bottom-10 right-6 w-14 h-14 rounded-[2rem] bg-brand-primary text-dark-bg flex items-center justify-center shadow-[0_8px_30px_rgba(255,161,22,0.4)] hover:scale-110 active:scale-90 transition-all z-50 pointer-events-auto"
+                    className="fixed bottom-40 md:bottom-10 right-6 w-10 h-10 rounded-xl bg-brand-primary text-dark-bg flex items-center justify-center shadow-[0_8px_30px_rgba(255,161,22,0.4)] hover:scale-110 active:scale-90 transition-all z-50 pointer-events-auto"
                 >
-                    <Plus size={28} strokeWidth={3} />
+                    <Plus size={20} strokeWidth={3} />
                 </button>
             )}
 
@@ -258,6 +283,7 @@ const Reels = () => {
 
 const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
     const videoRef = useRef(null);
+    const playPromiseRef = useRef(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [likes, setLikes] = useState(reel.likes?.length || 0);
     const [hasLiked, setHasLiked] = useState(user ? reel.likes?.includes(user.id || user._id) : false);
@@ -267,25 +293,73 @@ const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
     const [viewCount, setViewCount] = useState(reel.views || 0);
     const [isFollowing, setIsFollowing] = useState(false);
     const [doubleTapHeart, setDoubleTapHeart] = useState(false);
+    const [retryCount, setRetryCount] = useState(0);
+    const [testResult, setTestResult] = useState(null);
+    const [hasError, setHasError] = useState(false);
 
     useEffect(() => {
-        if (isActive && videoRef.current) {
-            const playPromise = videoRef.current.play();
-            if (playPromise !== undefined) {
-                playPromise
-                    .then(() => {
-                        setIsPlaying(true);
-                        incrementView();
-                        checkFollowing();
-                    })
-                    .catch(error => {
-                        console.log('Autoplay prevented:', error);
-                        setIsPlaying(false);
-                    });
+        const video = videoRef.current;
+        if (!video) return;
+
+        // Cleanup function to abort pending play promises
+        return () => {
+            if (playPromiseRef.current) {
+                video.pause();
+                playPromiseRef.current = null;
             }
-        } else if (videoRef.current) {
-            videoRef.current.pause();
-            videoRef.current.currentTime = 0;
+        };
+    }, []);
+
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video) return;
+
+        if (isActive) {
+            // Cancel any pending play promise before starting a new one
+            if (playPromiseRef.current) {
+                video.pause();
+            }
+
+            // Reset and load the video
+            video.currentTime = 0;
+            video.load();
+
+            // Small delay to ensure video is ready
+            const playTimeout = setTimeout(() => {
+                const playPromise = video.play();
+
+                if (playPromise !== undefined) {
+                    playPromiseRef.current = playPromise;
+
+                    playPromise
+                        .then(() => {
+                            if (isActive && video === videoRef.current) {
+                                setIsPlaying(true);
+                                incrementView();
+                                checkFollowing();
+                                playPromiseRef.current = null;
+                            }
+                        })
+                        .catch(error => {
+                            // Ignore AbortError and NotAllowedError - they're expected
+                            if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
+                                console.log('Playback error:', error.name, error.message);
+                            }
+                            setIsPlaying(false);
+                            playPromiseRef.current = null;
+                        });
+                }
+            }, 100);
+
+            return () => clearTimeout(playTimeout);
+        } else {
+            // Pause when not active
+            if (playPromiseRef.current) {
+                video.pause();
+                playPromiseRef.current = null;
+            }
+            video.pause();
+            video.currentTime = 0;
             setIsPlaying(false);
         }
     }, [isActive]);
@@ -307,8 +381,13 @@ const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
 
     const togglePlay = () => {
         if (videoRef.current.paused) {
-            videoRef.current.play();
-            setIsPlaying(true);
+            const playPromise = videoRef.current.play();
+            if (playPromise !== undefined) {
+                playPromise.then(() => setIsPlaying(true)).catch(e => {
+                    console.log('Autoplay prevented:', e);
+                    setIsPlaying(false);
+                });
+            }
         } else {
             videoRef.current.pause();
             setIsPlaying(false);
@@ -359,15 +438,79 @@ const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
         <div className="h-[100dvh] w-full snap-start relative flex items-center justify-center bg-black overflow-hidden group/reel">
             {/* Background Video */}
             <video
+                key={reel.videoUrl + retryCount} // Change key to force re-mount on retry
                 ref={videoRef}
-                src={reel.videoUrl}
-                poster={reel.thumbnailUrl}
+                poster={getAssetUrl(reel.thumbnailUrl)}
                 loop
                 muted={isMuted}
+                autoPlay
                 playsInline
                 className="h-full w-full object-cover md:max-w-[480px] md:rounded-2xl transition-all"
                 onClick={togglePlay}
-            />
+                onLoadedData={() => {
+                    console.log(`[Reels] Video loaded: ${getAssetUrl(reel.videoUrl)}`);
+                    setTestResult('SUCCESS');
+                }}
+                onError={(e) => {
+                    const video = videoRef.current;
+                    let errorType = 'UNKNOWN';
+
+                    if (video?.error) {
+                        const code = video.error.code;
+                        if (code === 1) errorType = 'ABORTED';
+                        else if (code === 2) errorType = 'NETWORK_ERROR';
+                        else if (code === 3) errorType = 'DECODE_ERROR';
+                        else if (code === 4) errorType = 'SOURCE_NOT_SUPPORTED';
+                        else errorType = `CODE_${code}`;
+                    } else if (video?.networkState === 3) {
+                        errorType = '404_NOT_FOUND (FILE MISSING)';
+                    }
+
+                    console.error(`[Reels] Playback Error: ${errorType}`);
+                    setTestResult(errorType);
+
+                    // Auto-retry once on error if not already tried
+                    if (!retryCount) {
+                        console.log('[Reels] Attempting auto-retry...');
+                        setTimeout(() => setRetryCount(prev => prev + 1), 1000);
+                    }
+                }}
+            >
+                <source src={getAssetUrl(reel.videoUrl)} type="video/mp4" />
+                Your browser does not support the video tag.
+            </video>
+
+            {/* Diagnostic Overlay */}
+            {testResult && testResult !== 'SUCCESS' && (
+                <div className="absolute top-24 left-4 right-4 z-[100] p-4 bg-red-600/95 text-white rounded-2xl backdrop-blur-2xl border border-white/20 shadow-[0_0_50px_rgba(220,38,38,0.5)] flex flex-col gap-3 animate-in fade-in slide-in-from-top-4 duration-500">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-white/20 rounded-lg">
+                            <X size={20} className="text-white" />
+                        </div>
+                        <div>
+                            <h4 className="font-black text-[12px] uppercase tracking-widest">Playback Blocked</h4>
+                            <p className="text-[10px] font-bold opacity-80 uppercase">{testResult}</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-black/20 p-3 rounded-xl space-y-2">
+                        <p className="text-[9px] font-medium leading-relaxed italic opacity-90">
+                            {testResult.includes('404')
+                                ? "This specific video file is physically missing from the server's uploads directory. Please re-upload this reel through the instructor portal."
+                                : "A network or decoding error occurred. Attempting to synchronize..."}
+                        </p>
+                    </div>
+
+                    <a
+                        href={getAssetUrl(reel.videoUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="bg-white text-red-600 px-4 py-2 rounded-xl text-center font-black uppercase tracking-tighter text-[11px] hover:bg-white/90 transition-all pointer-events-auto"
+                    >
+                        Verify File Manually (Opens in New Tab)
+                    </a>
+                </div>
+            )}
 
             {/* Click/Tap Layer for double tap */}
             <div
@@ -392,7 +535,7 @@ const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
             )}
 
             {/* Right Action Sidebar (IG Style) - Fixed on right for mobile, relative for desktop */}
-            <div className="absolute right-4 bottom-24 flex flex-col items-center gap-5 z-30 md:right-[calc(50%-260px)] pointer-events-none">
+            <div className="absolute right-4 bottom-40 md:bottom-24 flex flex-col items-center gap-5 z-30 md:right-[calc(50%-260px)] pointer-events-none">
                 <div className="flex flex-col items-center gap-1 pointer-events-auto">
                     <button
                         onClick={handleLike}
@@ -431,7 +574,7 @@ const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
             </div>
 
             {/* Bottom Content Area */}
-            <div className="absolute left-0 right-0 bottom-0 p-6 pb-8 bg-gradient-to-t from-black via-black/60 to-transparent z-30 md:max-w-[480px] md:mx-auto md:rounded-b-2xl pointer-events-none">
+            <div className="absolute left-0 right-0 bottom-[60px] md:bottom-0 p-6 pb-8 bg-gradient-to-t from-black via-black/60 to-transparent z-30 md:max-w-[480px] md:mx-auto md:rounded-b-2xl pointer-events-none">
                 <div className="space-y-4 pointer-events-auto max-w-[80%]">
                     {/* User Profile Hook */}
                     <div className="flex items-center gap-3">
@@ -441,7 +584,7 @@ const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
                         >
                             <div className="w-10 h-10 rounded-xl overflow-hidden border-2 border-white/20 shadow-xl relative z-10">
                                 {reel.instructorId?.avatar ? (
-                                    <img src={reel.instructorId.avatar} className="w-full h-full object-cover" />
+                                    <img src={getAssetUrl(reel.instructorId.avatar)} className="w-full h-full object-cover" />
                                 ) : (
                                     <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-black text-white text-xs uppercase italic">
                                         {reel.instructorId?.name?.[0]}
@@ -532,7 +675,7 @@ const ReelItem = ({ reel, isActive, isMuted, user, navigate, onShare }) => {
                             comments.map((c, i) => (
                                 <div key={i} className="flex gap-3 group/comment animate-in slide-in-from-bottom-2 duration-300" style={{ animationDelay: `${i * 50}ms` }}>
                                     <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/10 flex-shrink-0">
-                                        {c.user?.avatar ? <img src={c.user.avatar} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-white/5 flex items-center justify-center font-black text-white/20 text-[10px]">{c.user?.name?.[0]}</div>}
+                                        {c.user?.avatar ? <img src={getAssetUrl(c.user.avatar)} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-white/5 flex items-center justify-center font-black text-white/20 text-[10px]">{c.user?.name?.[0]}</div>}
                                     </div>
                                     <div className="flex-1 space-y-1">
                                         <div className="flex items-end justify-between">

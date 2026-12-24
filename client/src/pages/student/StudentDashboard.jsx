@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../utils/api';
+import { getAssetUrl } from '../../utils/urlUtils';
 import {
     PlayCircle, Clock, Award, TrendingUp, BookOpen,
     Zap, Star, ChevronRight, Layout, Sparkles,
@@ -161,7 +162,7 @@ const StudentDashboard = () => {
                             <div className="w-1.5 h-10 bg-brand-primary rounded-full"></div>
                             <h2 className="text-3xl font-black text-white italic tracking-tighter uppercase">Orbit Log</h2>
                         </div>
-                        <Link to="/student/learning" className="text-xs font-black text-brand-primary uppercase tracking-[0.2em] hover:text-white transition-colors flex items-center gap-2">
+                        <Link to="/my-learning" className="text-xs font-black text-brand-primary uppercase tracking-[0.2em] hover:text-white transition-colors flex items-center gap-2">
                             Access All <ChevronRight size={14} />
                         </Link>
                     </div>
@@ -173,7 +174,7 @@ const StudentDashboard = () => {
                                 <h3 className="text-2xl font-black text-white uppercase italic">Silence in the Galaxy</h3>
                                 <p className="text-dark-muted max-w-sm mx-auto font-medium">No active paths discovered. Time to initiate a new learning mission.</p>
                             </div>
-                            <Link to="/student/browse" className="inline-block bg-white/5 text-brand-primary border border-brand-primary/30 px-12 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-brand-primary hover:text-dark-bg transition-all">
+                            <Link to="/browse" className="inline-block bg-white/5 text-brand-primary border border-brand-primary/30 px-12 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-brand-primary hover:text-dark-bg transition-all">
                                 Launch Discovery
                             </Link>
                         </div>
@@ -186,7 +187,7 @@ const StudentDashboard = () => {
                                     className="group flex flex-col md:flex-row items-center gap-8 bg-dark-layer1 border border-white/5 p-6 rounded-[2.5rem] hover:border-brand-primary transition-all shadow-2xl overflow-hidden relative"
                                 >
                                     <div className="w-full md:w-64 aspect-video bg-dark-layer2 rounded-[1.8rem] overflow-hidden flex-shrink-0 relative">
-                                        <img src={enrollment.courseId.thumbnail} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                                        <img src={getAssetUrl(enrollment.courseId.thumbnail)} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                             <PlayCircle size={48} className="text-brand-primary drop-shadow-2xl" />
                                         </div>

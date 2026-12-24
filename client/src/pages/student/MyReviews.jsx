@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../utils/api';
+import { getAssetUrl } from '../../utils/urlUtils';
 import { Star, MessageSquare, ExternalLink, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -66,7 +67,7 @@ const MyReviews = () => {
                                 <div className="flex gap-4">
                                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-dark-layer2">
                                         {review.course?.thumbnail ? (
-                                            <img src={review.course.thumbnail} alt={review.course.title} className="w-full h-full object-cover" />
+                                            <img src={getAssetUrl(review.course.thumbnail)} alt={review.course.title} className="w-full h-full object-cover" />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center text-dark-muted">
                                                 <Star size={24} />
@@ -99,6 +100,13 @@ const MyReviews = () => {
                                     >
                                         <ExternalLink size={18} />
                                     </Link>
+                                    <button
+                                        onClick={() => handleDelete(review._id)}
+                                        className="p-2 hover:bg-red-500/10 rounded-lg text-dark-muted hover:text-red-500 transition-colors"
+                                        title="Delete Review"
+                                    >
+                                        <Trash2 size={18} />
+                                    </button>
                                 </div>
                             </div>
                             <div className="bg-dark-layer2/50 rounded-xl p-4 text-dark-text text-sm leading-relaxed">

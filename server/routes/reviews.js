@@ -57,4 +57,25 @@ router.post('/', authenticate, async (req, res) => {
     }
 });
 
+// Delete a Review (author or admin/superadmin)
+router.delete('/:reviewId', authenticate, async (req, res) => {
+    try {
+        const review = await Review.findById(req.params.reviewId);
+        if (!review) {
+            return res.status(404).json({ message: 'Review not found' });
+        }
+
+        const isOwner = review.user.toString() === req.user._id.toString();
+        const isAdmin = ['admin', 'superadmin'].includes(req.user.role);
+        if (!isOwner && !isAdmin) {
+            return res.status(403).json({ message: 'Not authorized to delete this review' });
+        }
+
+        await Review.findByIdAndDelete(req.params.reviewId);
+        res.json({ message: 'Review deleted successfully' });
+    } catch (error) {
+        res.status(500).json({ message: 'Error deleting review', error: error.message });
+    }
+});
+
 module.exports = router;

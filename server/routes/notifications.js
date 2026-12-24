@@ -66,6 +66,20 @@ router.put('/read-all', authenticate, async (req, res) => {
     }
 });
 
+// Delete all read notifications (must be defined before /:id)
+router.delete('/clear-read', authenticate, async (req, res) => {
+    try {
+        await Notification.deleteMany({
+            userId: req.user._id,
+            isRead: true
+        });
+
+        res.json({ message: 'Read notifications cleared' });
+    } catch (error) {
+        res.status(500).json({ message: 'Error clearing notifications', error: error.message });
+    }
+});
+
 // Delete notification
 router.delete('/:id', authenticate, async (req, res) => {
     try {
@@ -81,20 +95,6 @@ router.delete('/:id', authenticate, async (req, res) => {
         res.json({ message: 'Notification deleted' });
     } catch (error) {
         res.status(500).json({ message: 'Error deleting notification', error: error.message });
-    }
-});
-
-// Delete all read notifications
-router.delete('/clear-read', authenticate, async (req, res) => {
-    try {
-        await Notification.deleteMany({
-            userId: req.user._id,
-            isRead: true
-        });
-
-        res.json({ message: 'Read notifications cleared' });
-    } catch (error) {
-        res.status(500).json({ message: 'Error clearing notifications', error: error.message });
     }
 });
 

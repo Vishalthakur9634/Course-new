@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { GitBranch, Box, Lock, Unlock, Database, Zap, ArrowRight, Shield, Sparkles, GraduationCap, CheckCircle, BarChart, Target } from 'lucide-react';
+import { GitBranch, Box, Lock, Unlock, Database, Zap, ArrowRight, Shield, Sparkles, GraduationCap, CheckCircle, BarChart, Target, BookOpen } from 'lucide-react';
 import api from '../utils/api';
+import { toast } from 'react-hot-toast';
 
 const SkillTrees = () => {
     const [trees, setTrees] = useState([]);
@@ -77,7 +78,10 @@ const SkillTrees = () => {
                                             {node.status === 'completed' ? <CheckCircle size={24} /> : node.status === 'locked' ? <Lock size={20} /> : <Zap size={24} />}
                                         </div>
 
-                                        <div className="flex-1 bg-[#0a0a0a] border border-white/5 p-6 rounded-2xl hover:border-brand-primary/30 transition-all cursor-pointer group/node shadow-lg">
+                                        <div
+                                            onClick={() => node.status !== 'locked' && toast.success(`Accessing ${node.title} Module`)}
+                                            className="flex-1 bg-[#0a0a0a] border border-white/5 p-6 rounded-2xl hover:border-brand-primary/30 transition-all cursor-pointer group/node shadow-lg"
+                                        >
                                             <div className="flex justify-between items-center">
                                                 <div className="space-y-1">
                                                     <div className="text-[9px] font-bold text-dark-muted uppercase tracking-widest opacity-50">Module {node.level}</div>
@@ -111,7 +115,19 @@ const SkillTrees = () => {
                         </div>
                         <p className="text-lg text-dark-muted font-medium max-w-2xl opacity-80 leading-relaxed">Your professional journey is being tracked in real-time. Complete modules to unlock advanced specializations and industry certifications.</p>
                     </div>
-                    <button className="px-12 py-5 bg-brand-primary text-dark-bg font-bold rounded-2xl hover:brightness-110 active:scale-95 transition-all shadow-xl shadow-brand-primary/10 uppercase text-[11px] tracking-widest">
+                    <button
+                        onClick={() => {
+                            const activeNode = document.querySelector('[class*="border-brand-primary shadow-brand-primary/20"]');
+                            if (activeNode) {
+                                activeNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                toast.success('Synchronizing with Active Module');
+                            } else {
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                                toast.success('Initializing Neural Framework');
+                            }
+                        }}
+                        className="px-12 py-5 bg-brand-primary text-dark-bg font-bold rounded-2xl hover:brightness-110 active:scale-95 transition-all shadow-xl shadow-brand-primary/10 uppercase text-[11px] tracking-widest"
+                    >
                         Resume Curriculum
                     </button>
                 </div>

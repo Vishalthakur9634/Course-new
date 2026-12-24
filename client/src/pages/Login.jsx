@@ -1,72 +1,134 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Mail, Lock, ShieldCheck, ArrowRight } from 'lucide-react';
+import { motion } from 'framer-motion';
 import api from '../utils/api';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Card from '../components/ui/Card';
+import Badge from '../components/ui/Badge';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setLoading(true);
+        setError('');
         try {
             const { data } = await api.post('/auth/login', { email, password });
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
 
-            // Redirect to proper home page
             if (data.user.role === 'superadmin') {
-                navigate('/admin');  // Head Admin Panel
+                navigate('/admin');
             } else if (data.user.role === 'instructor') {
-                navigate('/instructor');  // Course Seller Panel
+                navigate('/instructor');
             } else {
-                navigate('/dashboard');  // Student Dashboard
+                navigate('/dashboard');
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Login failed');
+            setError(err.response?.data?.message || 'Authentication failed');
+        } finally {
+            setLoading(false);
         }
     };
 
     return (
-        <div className="flex justify-center items-center min-h-[80vh]">
-            <div className="bg-dark-layer1 p-8 rounded-lg shadow-lg w-full max-w-md border border-dark-layer2">
-                <h2 className="text-2xl font-bold mb-6 text-center text-dark-text">Sign In</h2>
-                {error && <div className="bg-red-500/10 text-red-500 p-3 rounded mb-4 text-sm">{error}</div>}
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-dark-muted mb-1">Email</label>
-                        <input
+        <div className="relative min-h-screen flex items-center justify-center p-6 bg-orbit-bg overflow-hidden font-inter">
+            {/* Background Effects */}
+            <div className="absolute top-0 left-0 w-full h-full cyber-grid opacity-[0.05] pointer-events-none" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand-primary/10 rounded-full blur-[120px] pointer-events-none animate-pulse-slow" />
+
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="w-full max-w-md relative z-10"
+            >
+                <Card glass padding="p-8 md:p-10" className="border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.3)]">
+                    <div className="text-center mb-10 space-y-4">
+                        <div className="inline-flex items-center justify-center w-16 h-16 bg-brand-primary/10 rounded-2xl border border-brand-primary/20 mb-2">
+                            <ShieldCheck size={32} className="text-brand-primary" />
+                        </div>
+                        <h2 className="text-3xl font-black uppercase tracking-tighter text-white">
+                            Initialize <span className="text-brand-primary">Session</span>
+                        </h2>
+                        <p className="text-white/40 text-sm font-medium tracking-wide">
+                            Enter your credentials to access the platform.
+                        </p>
+                    </div>
+
+                    {error && (
+                        <motion.div
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-xl mb-6 text-xs font-bold uppercase tracking-widest text-center"
+                        >
+                            {error}
+                        </motion.div>
+                    )}
+
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <Input
+                            label="Neural ID (Email)"
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="w-full bg-dark-layer2 border border-dark-layer2 rounded p-2.5 text-dark-text focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-all"
+                            icon={Mail}
                             placeholder="name@example.com"
                             required
                         />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-dark-muted mb-1">Password</label>
-                        <input
+                        <Input
+                            label="Access Core (Password)"
                             type="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full bg-dark-layer2 border border-dark-layer2 rounded p-2.5 text-dark-text focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-all"
+                            icon={Lock}
                             placeholder="••••••••"
                             required
                         />
+
+                        <div className="flex items-center justify-end">
+                            <Link to="/contact" size="sm" className="text-[10px] font-bold text-brand-primary uppercase tracking-widest hover:underline opacity-60 hover:opacity-100 transition-opacity">
+                                Recovery Key?
+                            </Link>
+                        </div>
+
+                        <Button
+                            type="submit"
+                            className="w-full"
+                            size="lg"
+                            loading={loading}
+                            icon={ArrowRight}
+                        >
+                            Establish Link
+                        </Button>
+                    </form>
+
+                    <div className="mt-10 pt-8 border-t border-white/5 text-center">
+                        <p className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em]">
+                            New Recruit? <Link to="/register" className="text-brand-primary hover:text-brand-primary/80 transition-colors ml-2 underline underline-offset-4 decoration-brand-primary/30">Create Neural Profile</Link>
+                        </p>
                     </div>
-                    <button
-                        type="submit"
-                        className="w-full bg-brand-primary hover:bg-brand-hover text-white font-medium py-2.5 rounded transition-colors"
-                    >
-                        Sign In
-                    </button>
-                </form>
-                <p className="mt-4 text-center text-sm text-dark-muted">
-                    Don't have an account? <Link to="/register" className="text-brand-primary hover:underline">Sign up</Link>
-                </p>
-            </div>
+                </Card>
+
+                {/* System Status footer */}
+                <div className="mt-8 flex items-center justify-center gap-6 opacity-30">
+                    <div className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                        <span className="text-[9px] font-black uppercase tracking-widest">Auth Server Alpha</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                        <span className="text-[9px] font-black uppercase tracking-widest">SSL Encrypted</span>
+                    </div>
+                </div>
+            </motion.div>
         </div>
     );
 };

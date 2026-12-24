@@ -3,8 +3,8 @@ const router = express.Router();
 const Reel = require('../models/Reel');
 const { authenticate: auth, requireInstructor: isInstructor } = require('../middleware/rbac');
 
-// @access  Authenticated (Student or Instructor)
-router.post('/upload', auth, async (req, res) => {
+// @access  Instructor
+router.post('/upload', [auth, isInstructor], async (req, res) => {
     try {
         const { title, videoUrl, thumbnailUrl, category, tags, duration } = req.body;
 
